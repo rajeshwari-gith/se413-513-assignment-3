@@ -28,3 +28,15 @@ class CourseFull(Exception):
 class NotEligible(Exception):
     """can_register() refused: credit limit or missing prerequisite.
     The message says which, and is shown to the student."""
+
+
+class CourseHasOpenSeats(Exception):
+    """A student asked to wait for a course they could simply enroll in."""
+
+
+class AlreadyWaitlisted(Exception):
+    """The student is already on this course's waitlist."""
+
+
+class NotWaitlisted(Exception):
+    """The student is not on this course's waitlist."""

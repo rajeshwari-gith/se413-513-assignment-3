@@ -1,50 +1,47 @@
-# Assignment 3 — Integration and System Testing (Starter Code)
+# Assignment 4 — Acceptance Testing (Starter Code)
 
-This is the starter code for SE 413/513 Assignment 3. The **Course
-Registration System** from Assignments 1–2 is now a small, complete
-system: an HTTP API, a service, and a SQLite database, built on the same
-`can_register()` and `calculate_registration_fee()` you tested before.
-Everything in `src/` and `serve.py` is provided and **must not be
-modified**. `SPEC.md` is the specification your tests check against.
+This is the starter code for SE 413/513 Assignment 4. It is the **Course
+Registration System** from Assignment 3, with one new feature: course
+**waitlists** (story US-4). Everything in `src/`, `serve.py`, and
+`tests/system/` is provided and **must not be modified**.
+
+Two documents describe the system, and they do not agree:
+
+- `SPEC.md` -- the development team's **system** specification
+  (REQ-1 to REQ-11). The developer wrote REQ-9 to REQ-11 from the first
+  draft of US-4. The provided system tests check it, and they all pass.
+- `specs/user_stories.md` -- the **customer's** stories, acceptance
+  criteria, and the examples agreed in a three-amigos session. This is
+  the test basis for your acceptance tests.
 
 ## Project layout
 
 ```
-assignment-3/
-|-- src/
-|   |-- registration.py      can_register(), calculate_registration_fee() (Assignments 1-2)
-|   |-- db.py                schema, connect(), seed data
-|   |-- repository.py        all SQL (RegistrationRepository)
-|   |-- service.py           RegistrationService: enroll(), withdraw(), schedule()
-|   |-- notifier.py          OutboxNotifier (used by serve.py)
-|   |-- errors.py            exceptions shared by the components
-|   `-- api.py               Flask HTTP API
-|-- serve.py                 runs the whole system as one process
-|-- SPEC.md                  requirements REQ-1..8, HTTP API, seed data
+assignment-4/
+|-- src/                       (provided; registration, db, repository, service,
+|                               notifier, errors, api -- now with waitlists)
+|-- serve.py                   (provided) runs the whole system as one process
+|-- SPEC.md                    (provided) system requirements REQ-1..11, HTTP API, seed data
+|-- specs/user_stories.md      (provided; you add examples for US-1)
 |-- tests/
-|   |-- integration/conftest.py       (implement your fixtures here)
-|   |-- integration/test_integration.py (implement your tests here)
-|   |-- system/conftest.py            (PROVIDED: starts serve.py for each test)
-|   `-- system/test_system.py         (implement your tests here)
-|-- pyproject.toml
-|-- requirements.txt
-`-- README.md
+|   |-- conftest.py            (PROVIDED harness: start_system, system, restart())
+|   |-- system/test_waitlist_system.py  (PROVIDED: the developer's system tests)
+|   `-- acceptance/
+|       |-- conftest.py        (step library provided; you add four Then steps)
+|       |-- features/schedule.feature   (worked example, US-3.1)
+|       |-- features/*.feature (yours: enrollment, waitlist, operations)
+|       `-- test_*.py          (one per feature file; stubs provided)
+|-- pyproject.toml, requirements.txt
+`-- README.md                  (this file; add your answers below)
 ```
 
 ## Setup
 
-1. (Recommended) Create and activate a virtual environment:
-
-   ```
-   python -m venv .venv
-   source .venv/bin/activate   # Windows: .venv\Scripts\activate
-   ```
-
-2. Install dependencies:
-
-   ```
-   pip install -r requirements.txt
-   ```
+```
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt  # now includes pytest-bdd
+```
 
 ## Running the system by hand
 
@@ -52,61 +49,96 @@ assignment-3/
 python serve.py
 ```
 
-prints `READY url=http://127.0.0.1:8000 outbox=...`. In a second terminal:
+prints `READY url=http://127.0.0.1:8000 outbox=...`. In a second terminal,
+fill SE499 (3 seats) and join its waitlist:
 
 ```
-curl http://127.0.0.1:8000/health
-curl -X POST http://127.0.0.1:8000/enrollments -H 'X-API-Key: registrar-key' \
-     -H 'Content-Type: application/json' -d '{"student_id": "S01", "course_code": "SE413"}'
-curl http://127.0.0.1:8000/students/S01/schedule -H 'X-API-Key: registrar-key'
+for s in S01 S02 S03; do
+  curl -X POST http://127.0.0.1:8000/enrollments -H 'X-API-Key: registrar-key' \
+       -H 'Content-Type: application/json' -d "{\"student_id\": \"$s\", \"course_code\": \"SE499\"}"
+done
+curl -X POST http://127.0.0.1:8000/waitlist -H 'X-API-Key: registrar-key' \
+     -H 'Content-Type: application/json' -d '{"student_id": "S04", "course_code": "SE499"}'
+curl -X DELETE http://127.0.0.1:8000/enrollments/S01/SE499 -H 'X-API-Key: registrar-key'
+curl http://127.0.0.1:8000/students/S04/schedule -H 'X-API-Key: registrar-key'
 ```
 
-(On Windows PowerShell, use `curl.exe` and escape the inner quotes, or
-use Python's `requests`.) Every start uses a fresh database seeded as in
-`SPEC.md`, unless you pass `--db <file>`.
+(On Windows PowerShell, use `curl.exe` and escape the inner quotes, or use
+Python's `requests`.) `python serve.py --db reg.db` keeps the database
+between runs.
 
 ## Running the tests
 
 From the project root:
 
 ```
-pytest                    # everything
-pytest -m integration     # integration tests only
-pytest -m system          # system tests only (each starts its own server)
+pytest                                     # everything
+pytest -m system                           # the developer's system tests (provided)
+pytest -m acceptance                       # your acceptance scenarios
+pytest -m operational                      # your operational acceptance checks
+pytest tests/acceptance --gherkin-terminal-reporter -vv   # the report for the product owner
+```
+
+## The provided step library
+
+`tests/acceptance/conftest.py` already defines these steps; your
+`.feature` lines must match them word for word (students are `S01`...,
+courses `SE499`...; lists read `S01, S02 and S03`):
+
+```
+Given the students and courses in SPEC.md
+Given S01, S02 and S03 are enrolled in SE499         (or: S01 is enrolled in ART101)
+Given S04 has enrolled in MTH201, HIS105, PHY230 and CHM110
+Given S04 and S05 join the SE499 waitlist            (or: S04 joins the SE499 waitlist)
+Given S04 has left the SE499 waitlist
+
+When S01 enrolls in SE413
+When S01 withdraws from SE499
+When S04 joins the SE499 waitlist                    (or: S13 tries to join the SE499 waitlist)
+When S04 leaves the SE499 waitlist
+When S14 looks at their schedule
+When the system is restarted
+When a load balancer checks the system's health without credentials
+
+Then they are enrolled with 3 credits and a fee of $300.00
+Then they are told they are number 1 on the waitlist
+Then S05 is enrolled in SE499                        (or: S02 and S03 are enrolled in SE499)
+Then S04 is not enrolled in SE499
+Then S01 has 3 credits and a fee of $300.00
+Then S04 is on no waitlist
+Then SE499 has 3 of 3 seats taken
+Then S04 receives a message that they are number 1 on the SE499 waitlist
+Then S01 receives nothing
+Then they see the courses MTH201, HIS105, PHY230 and ENG150
+Then they see 15 credits and a fee of $1,425.00
+Then the system reports that it is healthy
+```
+
+You write four more (Section 5(a)):
+
+```
+Then they are told "course is full"
+Then S05 is number 1 on the SE499 waitlist
+Then S05 receives a confirmation for SE499 of $300.00
+Then S13 receives a rejection for SE499 saying "prerequisite CIS350 not completed"
 ```
 
 ## Notes
 
-- Do not modify `src/` or `serve.py`. The starter contains **one known
-  defect** (Section 4(d) of the assignment): document it with a test, do
-  not fix it.
-- Modules in `src/` are importable directly in your tests (no `src.`
-  prefix), e.g. `from repository import RegistrationRepository`.
-- `xfail_strict = true` is set in `pyproject.toml`: an `xfail` test that
-  unexpectedly passes is reported as a failure.
-- System tests must not import from `src/`: they see only HTTP and the
-  outbox, through the provided `system` fixture.
+- The starter passes all of its system tests. Some of the agreed examples
+  in `specs/user_stories.md` will **fail** when you automate them. Do not
+  fix the code: mark those scenarios as strict `xfail` (Section 5(c)).
+- `xfail_strict = true` is set in `pyproject.toml`: an `xfail` scenario
+  that unexpectedly passes is reported as a failure.
+- To give one scenario of a feature file its own marker (such as
+  `xfail`), bind it with `@scenario(...)` in the test module **before**
+  the `scenarios(...)` call; `scenarios()` skips scenarios already bound.
+- Acceptance tests must not import from `src/`: like system tests, they
+  see only HTTP and the outbox, through the harness in `tests/conftest.py`.
 
-## 4(a) Integration points
+---
 
-| IP | Components | Communication | Possible disagreement |
-|---|---|---|---|
-| IP1 | HTTP client ↔ api.py | HTTP (JSON, API key header) | Body format: client sends a number or a missing field, API expects two short strings |
-| IP2 | api.py ↔ RegistrationService | Python calls + exceptions | Which exception maps to which status code (e.g. CourseFull → 409) |
-| IP3 | RegistrationService ↔ RegistrationRepository | Python calls + return values + exceptions | What a method does: `remove_enrollment(student, course)` should remove only one student's row |
-| IP4 | RegistrationRepository ↔ SQLite | SQL | Whether the SQL filters on the right columns |
-| IP5 | RegistrationService ↔ notifier | Python calls | Argument order and meaning (fee vs. reason) |
+## Your answers (Assignment 4)
 
-## 4(d) Known defect
-
-`remove_enrollment()` deletes `WHERE course_code = ?` without checking `student_id`,
-so when one student withdraws, every student in that course is removed.
-A unit test of `withdraw()` with a mocked repository would pass, because the mock
-just returns `True` and the service does call `remove_enrollment()` and `release_seat()`
-with the correct arguments. The bug is in the real SQL, which the mock replaces.
-
-## 5(c) Why concurrency needs a system test
-
-The race only happens in the running server, where each request runs on its own
-thread with its own database connection. An integration test uses one connection
-in one process, so the requests never actually compete for the seats.
+<!-- Replace this section with the items listed in the assignment's
+     Deliverables Checklist (Section 8). -->

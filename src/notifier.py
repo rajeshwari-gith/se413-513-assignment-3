@@ -4,6 +4,7 @@ The service only needs an object with these two methods:
 
     send_confirmation(student_id, course_code, fee)
     send_rejection(student_id, course_code, reason)
+    send_waitlisted(student_id, course_code, position)
 
 In production that would be an email gateway. serve.py uses
 OutboxNotifier, which appends each message as one JSON line to an
@@ -33,3 +34,7 @@ class OutboxNotifier:
     def send_rejection(self, student_id, course_code, reason):
         self._write({"type": "rejection", "student_id": student_id,
                      "course_code": course_code, "reason": reason})
+
+    def send_waitlisted(self, student_id, course_code, position):
+        self._write({"type": "waitlisted", "student_id": student_id,
+                     "course_code": course_code, "position": position})

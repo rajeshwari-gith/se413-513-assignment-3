@@ -4,7 +4,8 @@ import re
 
 from flask import Flask, jsonify, request
 
-from errors import (AlreadyEnrolled, CourseFull, NotEligible, NotEnrolled,
+from errors import (AlreadyEnrolled, AlreadyWaitlisted, CourseFull,
+                    CourseHasOpenSeats, NotEligible, NotEnrolled, NotWaitlisted,
                     UnknownCourse, UnknownStudent)
 
 ID_PATTERN = re.compile(r"[A-Za-z0-9]{1,20}")
@@ -57,6 +58,36 @@ def create_app(service, api_key):
             service.withdraw(student_id, course_code)
         except NotEnrolled:
             return error(404, "not enrolled")
+        return "", 204
+
+    @app.post("/waitlist")
+    def join_waitlist():
+        body = request.get_json(silent=True)
+        problem = validate_enrollment(body)
+        if problem:
+            return error(400, problem)
+        try:
+            entry = service.join_waitlist(body["student_id"], body["course_code"])
+        except UnknownStudent:
+            return error(404, f"unknown student: {body['student_id']}")
+        except UnknownCourse:
+            return error(404, f"unknown course: {body['course_code']}")
+        except CourseHasOpenSeats:
+            return error(409, "course has open seats")
+        except AlreadyEnrolled:
+            return error(409, "already enrolled")
+        except AlreadyWaitlisted:
+            return error(409, "already on waitlist")
+        except NotEligible as exc:
+            return error(422, str(exc))
+        return jsonify(entry), 201
+
+    @app.delete("/waitlist/<student_id>/<course_code>")
+    def leave_waitlist(student_id, course_code):
+        try:
+            service.leave_waitlist(student_id, course_code)
+        except NotWaitlisted:
+            return error(404, "not on waitlist")
         return "", 204
 
     @app.get("/students/<student_id>/schedule")

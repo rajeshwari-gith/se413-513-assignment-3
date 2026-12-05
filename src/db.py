@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS enrollments (
     course_code   TEXT NOT NULL REFERENCES courses (code),
     PRIMARY KEY (student_id, course_code)
 );
+CREATE TABLE IF NOT EXISTS waitlist (
+    student_id    TEXT NOT NULL REFERENCES students (id),
+    course_code   TEXT NOT NULL REFERENCES courses (code),
+    position      INTEGER NOT NULL,
+    PRIMARY KEY (student_id, course_code)
+);
 """
 
 # The catalog serve.py starts with (SPEC.md, "Seed data").

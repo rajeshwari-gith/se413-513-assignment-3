@@ -2,7 +2,7 @@
 
 
 class RegistrationRepository:
-    """Reads and writes students, courses, and enrollments.
+    """Reads and writes students, courses, enrollments, and waitlists.
 
     It never commits. The caller (RegistrationService) decides where each
     transaction starts and ends, with `with connection:` blocks.
@@ -38,6 +38,12 @@ class RegistrationRepository:
     def has_completed(self, student_id, course_code):
         row = self.connection.execute(
             "SELECT 1 FROM completed WHERE student_id = ? AND course_code = ?",
+            (student_id, course_code)).fetchone()
+        return row is not None
+
+    def is_enrolled(self, student_id, course_code):
+        row = self.connection.execute(
+            "SELECT 1 FROM enrollments WHERE student_id = ? AND course_code = ?",
             (student_id, course_code)).fetchone()
         return row is not None
 
@@ -78,5 +84,48 @@ class RegistrationRepository:
         """Remove one student's enrollment in a course. Returns False if
         there was none."""
         cursor = self.connection.execute(
-            "DELETE FROM enrollments WHERE course_code = ?", (course_code,))
-        return cursor.rowcount >= 1
+            "DELETE FROM enrollments WHERE student_id = ? AND course_code = ?",
+            (student_id, course_code))
+        return cursor.rowcount == 1
+
+    # -- waitlist (REQ-9 to REQ-11) -------------------------------------------
+    def add_to_waitlist(self, student_id, course_code):
+        """Put the student at the end of the course's waitlist and return
+        their position. Raises sqlite3.IntegrityError if already on it."""
+        row = self.connection.execute(
+            "SELECT COALESCE(MAX(position), 0) + 1 FROM waitlist WHERE course_code = ?",
+            (course_code,)).fetchone()
+        position = row[0]
+        self.connection.execute("INSERT INTO waitlist VALUES (?, ?, ?)",
+                                (student_id, course_code, position))
+        return position
+
+    def waitlist_position(self, student_id, course_code):
+        """The student's position on the course's waitlist, or None."""
+        row = self.connection.execute(
+            "SELECT position FROM waitlist WHERE student_id = ? AND course_code = ?",
+            (student_id, course_code)).fetchone()
+        return row[0] if row else None
+
+    def first_on_waitlist(self, course_code):
+        """The id of the student who joined the course's waitlist first, or None."""
+        row = self.connection.execute(
+            "SELECT student_id FROM waitlist WHERE course_code = ? "
+            "ORDER BY position LIMIT 1", (course_code,)).fetchone()
+        return row[0] if row else None
+
+    def remove_from_waitlist(self, student_id, course_code):
+        """Returns False if the student was not on the waitlist."""
+        cursor = self.connection.execute(
+            "DELETE FROM waitlist WHERE student_id = ? AND course_code = ?",
+            (student_id, course_code))
+        return cursor.rowcount == 1
+
+    def waitlisted_courses(self, student_id):
+        """The courses the student is waiting for: code, title, position."""
+        rows = self.connection.execute(
+            "SELECT c.code, c.title FROM waitlist w "
+            "JOIN courses c ON c.code = w.course_code "
+            "WHERE w.student_id = ? ORDER BY c.code", (student_id,))
+        return [dict(row, position=self.waitlist_position(student_id, row["code"]))
+                for row in rows]

@@ -1,7 +1,7 @@
 """Course registration rules (unchanged since Assignment 1).
 
 ``can_register()`` and ``calculate_registration_fee()`` are exactly the
-functions you tested in Assignments 1 and 2. In Assignment 3 they are no
+functions you tested in Assignments 1 and 2. Since Assignment 3 they are no
 longer called on their own: ``service.py`` calls them with data read from
 the database. Do NOT modify this file.
 """
