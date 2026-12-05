@@ -260,3 +260,30 @@ def reports_healthy(health):
 # schedule_of(), notifications_to(), dollars(). Add any other step your
 # scenarios need here too. Constrain every parameter that is not the last
 # thing on its line ({student:w}, {count:d}, ...).
+
+
+
+@then(parsers.parse('they are told "{message}"'))
+def told(context, message):
+    assert 400 <= context["response"].status_code < 500
+    assert context["response"].json() == {"error": message}
+
+
+@then(parsers.parse("{student:w} is number {position:d} on the {course:w} waitlist"))
+def waitlist_number(system, student, position, course):
+    spots = {w["code"]: w["position"] for w in schedule_of(system, student)["waitlisted"]}
+    assert spots.get(course) == position
+
+
+@then(parsers.parse("{student:w} receives a confirmation for {course:w} of ${fee}"))
+def confirmation(context, system, student, course, fee):
+    sent = [n for n in notifications_to(system, student, context.get("sent_before", 0))
+            if n["type"] == "confirmation"]
+    assert len(sent) == 1 and sent[0]["course_code"] == course
+    assert Decimal(str(sent[0]["fee"])) == dollars(fee)
+
+
+@then(parsers.parse('{student:w} receives a rejection for {course:w} saying "{reason}"'))
+def rejection(context, system, student, course, reason):
+    assert {"type": "rejection", "student_id": student, "course_code": course,
+            "reason": reason} in notifications_to(system, student, context.get("sent_before", 0))

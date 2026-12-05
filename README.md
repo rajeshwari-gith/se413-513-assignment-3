@@ -140,5 +140,88 @@ Then S13 receives a rejection for SE499 saying "prerequisite CIS350 not complete
 
 ## Your answers (Assignment 4)
 
-<!-- Replace this section with the items listed in the assignment's
-     Deliverables Checklist (Section 8). -->
+### Section 4: US-1 Examples
+
+The US-1 examples are in `specs/user_stories.md`, below the US-1 criteria (X1 to X8).
+
+The main examples are X2, X4, and X5:
+
+- **X2:** 12 credits plus SE413 costs $1,425, not $1,500, because each extra credit costs $75.
+- **X4:** 15 credits plus SE413 is allowed. It is only not allowed when the student goes above 15 credits. The same applies to the 18-credit limit.
+- **X5:** 16 credits plus ART101 is not allowed because the student already has more than 15 credits.
+
+### Section 5(c): Examples That Fail
+
+Two examples are failing. I did not change the code for these. Both are marked as `xfail(strict=True)` in `tests/acceptance/test_waitlist.py`.
+
+**E1 (US-4.3)**
+
+The product owner agreed that if the first student on the waitlist cannot take the course, the system should skip that student and offer the seat to the next eligible student.
+
+Right now, the system only checks the first student. S04 gets rejected, but S05 does not get the seat. The course stays at 2 out of 3 seats.
+
+The system tests still pass because REQ-10 only checks if the seat is offered to the first student. That is what the current code does.
+
+**E2 (US-4.2)**
+
+The product owner agreed that waitlist positions should update when someone gets a seat. The students who are still waiting should move up one position.
+
+But the system keeps their old positions. S05 still shows 2, S06 shows 3, and S07 is told they are number 4 instead of 3.
+
+The system tests still pass because REQ-9 only checks the order in which students join. It does not check if their positions update later.
+
+**Verification or validation?**
+
+These are validation failures. The system follows what is written in SPEC.md, but the requirements do not fully match what the product owner agreed to. So the system works as written, but it does not do exactly what the customer expects.
+
+### Section 7(a): How to Run the Tests
+
+Run these commands from the project folder with the virtual environment activated.
+
+```bash
+pytest
+pytest -m system
+pytest -m acceptance
+pytest -m operational
+pytest tests/acceptance/test_waitlist.py --gherkin-terminal-reporter -vv
+```
+
+The commands run all tests, system tests, acceptance tests, operational tests, and the waitlist report.
+
+### Section 7(b): Test Results
+
+I ran the full test suite. All tests passed except for the two expected failures from Section 5(c).
+
+```text
+$ pytest
+28 passed, 2 xfailed
+```
+
+Results for each test group:
+
+```text
+$ pytest -m system
+11 passed, 19 deselected
+
+$ pytest -m acceptance
+17 passed, 11 deselected, 2 xfailed
+
+$ pytest -m operational
+2 passed, 28 deselected
+```
+
+For the product owner report, I ran:
+
+```bash
+pytest tests/acceptance/test_waitlist.py --gherkin-terminal-reporter -vv
+```
+
+The report showed that 6 tests passed and 2 failed as expected.
+
+```text
+6 passed, 2 xfailed in 1.85s
+```
+
+### Section 8: AI Declaration
+
+I used AI only to help reword a few sentences in this Markdown file. I did the work and ran and checked the tests myself.

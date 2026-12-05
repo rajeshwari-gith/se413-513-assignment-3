@@ -8,4 +8,4 @@ from pytest_bdd import scenarios
 
 pytestmark = pytest.mark.acceptance
 
-# scenarios("features/enrollment.feature")
+scenarios("features/enrollment.feature")

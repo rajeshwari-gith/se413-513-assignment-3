@@ -25,7 +25,20 @@ take it this semester.
 | **US-1.5** | If every seat is taken, I am told the course is full, I am not enrolled, and I receive a rejection. |
 | **US-1.6** | If I try to enroll in a course I am already in, I am told so, and nothing changes. |
 
-*Examples:* to be written by you (Assignment 4, Section 4).
+*Examples (Section 4):* all of these start from the seed data in SPEC.md.
+Fee = $100 per credit for the first 12 credits, then $75 per credit after 12.
+A ⋆ means two people could easily expect different answers for this one.
+
+| # | Criterion | Example | What happens (told / receives / sees) |
+|---|---|---|---|
+| X1 | US-1.1, US-1.2 | S01 has 0 credits and enrolls in SE413 (3 credits). | S01 gets in. Told 3 credits and a fee of $300.00. Gets a confirmation for SE413 of $300.00. Schedule shows SE413, 3 credits, $300.00. |
+| X2 ⋆ | US-1.1, US-1.2 | S04 has MTH201, HIS105 and PHY230 (12 credits) and enrolls in SE413. | S04 gets in. Told 15 credits and a fee of $1,425.00, not $1,500.00, because the 3 credits above 12 are $75 each. Gets a confirmation for SE413 of $1,425.00. |
+| X3 | US-1.3 | S13 has not done CIS350 and enrolls in SE413. | S13 does not get in. Told "prerequisite CIS350 not completed". Gets a rejection saying the same. Still 0 credits and $0.00. |
+| X4 ⋆ | US-1.4 | S05 has MTH201, HIS105, PHY230 and ENG150 (15 credits) and enrolls in SE413. | S05 gets in. 15 is not "more than 15" and 18 is not "more than 18". Told 18 credits and a fee of $1,650.00. Gets a confirmation for SE413 of $1,650.00. |
+| X5 ⋆ | US-1.4 | S04 has MTH201, HIS105, PHY230 and CHM110 (16 credits) and enrolls in ART101 (1 credit). | S04 does not get in, even though 17 is under 18, because S04 already has more than 15. Told "credit limit exceeded". Gets a rejection saying the same. Still 16 credits and $1,500.00. |
+| X6 | US-1.4 | S06 has MTH201, HIS105, PHY230 and ENG150 (15 credits) and enrolls in CHM110 (4 credits). | S06 does not get in, because 19 is more than 18. Told "credit limit exceeded". Gets a rejection saying the same. Still 15 credits and $1,425.00. |
+| X7 | US-1.5 | S01 has the only seat in ART101. S02 enrolls in ART101. | S02 does not get in. Told "course is full". Gets a rejection saying "course is full". ART101 still has 1 of 1 seats taken. |
+| X8 | US-1.6 | S01 is in SE413 and enrolls in SE413 again. | Told "already enrolled". Gets no message. Still 3 credits and $300.00, and SE413 still has 1 of 30 seats taken. |
 
 ---
 
